@@ -1,0 +1,953 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Quantum Chemistry</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: laboratorio nocturno. Cabecera fija, contenido en una columna de 1080px, tarjetas con borde fino y brillo azul/violeta/verde químico. */
+:root{
+  --bg:#050813; --bg2:#0a1129; --surf:#0e1731; --surf2:#142046; --line:#22305f; --line2:#2d3f7a;
+  --tx:#e9eeff; --mut:#93a0cc; --blue:#4d8dff; --vio:#a077ff; --grn:#2be3a0; --red:#ff5f7e; --amb:#ffc65a;
+  --f-d:'Space Grotesk',system-ui,sans-serif; --f-b:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif; --f-m:'JetBrains Mono',ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:var(--f-b);font-size:15px;line-height:1.5;
+  background-image:radial-gradient(900px 500px at 85% -10%,rgba(160,119,255,.16),transparent 60%),radial-gradient(800px 500px at -10% 10%,rgba(77,141,255,.14),transparent 60%);
+  background-attachment:fixed;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 96px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:60}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3,h4{font-family:var(--f-d);margin:0;letter-spacing:-.01em}
+.wrap{max-width:1080px;margin:0 auto}
+svg{display:block}
+.ico{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:8px}
+
+/* header */
+.hdr{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:rgba(5,8,19,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line);margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
+.hdr .wrap{display:flex;align-items:center;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--f-d);font-weight:700;letter-spacing:.14em;font-size:13px;cursor:pointer;background:none;border:0;padding:0;white-space:nowrap}
+.brand .logo{width:30px;height:30px;color:var(--grn);filter:drop-shadow(0 0 8px rgba(43,227,160,.55))}
+.nav{display:flex;gap:4px;margin-left:12px}
+.nav button{background:none;border:0;color:var(--mut);padding:8px 12px;border-radius:10px;cursor:pointer;font-weight:500;display:flex;align-items:center;gap:7px}
+.nav button:hover{color:var(--tx);background:var(--surf)}
+.nav button.on{color:var(--tx);background:var(--surf2);box-shadow:inset 0 0 0 1px var(--line2)}
+.lvl{margin-left:auto;display:flex;align-items:center;gap:10px;min-width:0}
+.lvl .tag{font-family:var(--f-m);font-size:12px;color:var(--vio);white-space:nowrap}
+.xpbar{width:110px;height:6px;background:var(--surf2);border-radius:9px;overflow:hidden}
+.xpbar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--vio));border-radius:9px;transition:width .5s}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;background:var(--surf);border:1px solid var(--line);font-size:12px;color:var(--mut);white-space:nowrap}
+.warn{background:rgba(255,198,90,.1);border:1px solid rgba(255,198,90,.4);color:var(--amb);padding:8px 12px;border-radius:10px;font-size:13px;margin:12px 0}
+
+main{padding-top:22px;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* cards / buttons */
+.card{background:linear-gradient(180deg,var(--surf),var(--bg2));border:1px solid var(--line);border-radius:18px;padding:20px;min-width:0}
+.card.glow{box-shadow:0 0 0 1px rgba(77,141,255,.08),0 12px 40px -18px rgba(77,141,255,.45)}
+.sec{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:28px 0 12px}
+.sec h2{font-size:18px}
+.sec small{color:var(--mut)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line2);background:var(--surf2);color:var(--tx);padding:11px 18px;border-radius:12px;cursor:pointer;font-weight:600;transition:transform .12s,background .2s,border-color .2s,box-shadow .2s}
+.btn:hover{border-color:var(--blue);box-shadow:0 0 18px -4px rgba(77,141,255,.6)}
+.btn:active{transform:scale(.98)}
+.btn.pri{background:linear-gradient(135deg,var(--blue),var(--vio));border-color:transparent;color:#fff}
+.btn.pri:hover{box-shadow:0 0 26px -4px rgba(160,119,255,.8)}
+.btn.ok{background:rgba(43,227,160,.13);border-color:rgba(43,227,160,.55);color:var(--grn)}
+.btn.warnb{background:rgba(255,198,90,.1);border-color:rgba(255,198,90,.5);color:var(--amb)}
+.btn.bad{background:rgba(255,95,126,.1);border-color:rgba(255,95,126,.5);color:var(--red)}
+.btn.ghost{background:transparent;border-color:var(--line)}
+.btn.sm{padding:7px 12px;font-size:13px;border-radius:10px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+kbd{font-family:var(--f-m);font-size:11px;background:var(--bg);border:1px solid var(--line2);border-radius:6px;padding:1px 6px;color:var(--mut)}
+
+/* home */
+.hero{display:grid;grid-template-columns:1fr auto;gap:28px;align-items:center}
+.hero h1{font-size:clamp(28px,5vw,46px);line-height:1.05;font-weight:700}
+.hero h1 span{background:linear-gradient(90deg,var(--blue),var(--vio) 55%,var(--grn));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--mut);margin:10px 0 18px;max-width:46ch}
+.ring{position:relative;width:176px;height:176px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .c{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring .c b{font-family:var(--f-d);font-size:38px;line-height:1}
+.ring .c span{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin-top:4px}
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.stat{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
+.stat b{display:block;font-family:var(--f-d);font-size:22px;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--mut)}
+.cta{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.cta .btn{padding:14px 10px}
+.two{display:grid;grid-template-columns:1fr 1.4fr;gap:14px}
+.weak h3{font-size:22px;margin:6px 0 4px}
+.weak p{color:var(--mut);margin:0 0 14px;font-size:14px}
+.eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);font-weight:600}
+.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.topic{display:flex;flex-direction:column;gap:10px}
+.topic .th{display:flex;align-items:center;gap:10px}
+.topic .ti{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--surf2);color:var(--blue);flex:none}
+.topic h3{font-size:15px;line-height:1.2}
+.topic small{color:var(--mut)}
+.bar{height:7px;border-radius:9px;background:var(--surf2);overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.bar .g{background:var(--grn)}.bar .y{background:var(--amb)}.bar .r{background:var(--red)}.bar .n{background:#34417a}
+.bar.big{height:12px}
+.medal{font-size:15px}
+.pcnt{font-family:var(--f-d);font-weight:700;margin-left:auto}
+
+/* study picker */
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chipb{border:1px solid var(--line);background:var(--surf);color:var(--mut);padding:7px 12px;border-radius:99px;cursor:pointer;font-size:13px}
+.chipb.on{color:var(--tx);border-color:var(--blue);background:rgba(77,141,255,.15)}
+.modes{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.mode{display:flex;flex-direction:column;gap:10px}
+.mode h3{font-size:18px;display:flex;align-items:center;gap:10px}
+.mode h3 .n{font-family:var(--f-m);font-size:12px;color:var(--vio)}
+.mode p{color:var(--mut);margin:0;font-size:14px;flex:1}
+select{background:var(--bg);border:1px solid var(--line2);border-radius:10px;padding:8px 10px}
+
+/* session */
+.sess{max-width:760px;margin:0 auto}
+.sbar{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.sbar .slab{font-weight:600;flex:1;min-width:140px}
+.sbar .slab small{display:block;color:var(--mut);font-weight:400}
+.sst{display:flex;gap:8px;flex-wrap:wrap}
+.qcard{padding:28px 24px;min-height:300px;display:flex;flex-direction:column;gap:18px}
+.qmeta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--mut);font-size:13px}
+.qtext{font-size:clamp(22px,4vw,30px);line-height:1.22;font-weight:600}
+.inp{width:100%;background:var(--bg);border:1px solid var(--line2);border-radius:14px;padding:15px 16px;font-size:18px;outline:none;font-family:var(--f-b)}
+.inp:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(77,141,255,.2)}
+.answer{font-family:var(--f-d);font-size:clamp(24px,5vw,34px);font-weight:700;color:var(--grn);text-shadow:0 0 22px rgba(43,227,160,.35);overflow-wrap:anywhere}
+.verdict{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
+.verdict.ok{color:var(--grn)}.verdict.no{color:var(--red)}
+.expl{color:var(--mut);border-left:2px solid var(--vio);padding-left:12px;font-size:14px}
+.note{color:var(--amb);font-size:13px;border-left:2px solid var(--amb);padding-left:12px}
+.hint{font-family:var(--f-m);color:var(--amb);letter-spacing:.08em;min-height:20px}
+.tag{font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--line2);color:var(--mut)}
+.tag.rel{color:var(--vio);border-color:var(--vio)}
+.dots{display:flex;gap:5px;align-items:center}
+.dots i{width:9px;height:9px;border-radius:50%;background:var(--surf2);border:1px solid var(--line2)}
+.dots i.on{background:var(--grn);border-color:var(--grn);box-shadow:0 0 8px rgba(43,227,160,.7)}
+.grade3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.floatxp{position:fixed;left:50%;top:38%;transform:translateX(-50%);font-family:var(--f-d);font-size:28px;font-weight:700;color:var(--grn);pointer-events:none;animation:up 1s ease forwards;z-index:70;text-shadow:0 0 20px rgba(43,227,160,.6)}
+@keyframes up{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-60px)}}
+.flash-ok{animation:fok .5s}.flash-no{animation:fno .5s}
+@keyframes fok{0%{box-shadow:0 0 0 0 rgba(43,227,160,.7)}100%{box-shadow:0 0 0 22px rgba(43,227,160,0)}}
+@keyframes fno{0%{box-shadow:0 0 0 0 rgba(255,95,126,.7)}100%{box-shadow:0 0 0 22px rgba(255,95,126,0)}}
+.timer{height:8px;background:var(--surf2);border-radius:9px;overflow:hidden}
+.timer i{display:block;height:100%;background:linear-gradient(90deg,var(--grn),var(--blue));width:100%}
+.big{font-family:var(--f-d);font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+.exnav{display:flex;flex-wrap:wrap;gap:6px}
+.exnav button{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--surf);color:var(--mut);cursor:pointer;font-family:var(--f-m);font-size:12px}
+.exnav button.done{border-color:var(--blue);color:var(--tx);background:rgba(77,141,255,.15)}
+.exnav button.cur{outline:2px solid var(--vio)}
+
+/* results */
+.rhead{display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:center}
+.rlist{display:flex;flex-direction:column;gap:10px}
+.ritem{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.ritem .q{font-weight:600}
+.ritem .u{color:var(--red);font-size:14px;overflow-wrap:anywhere}
+.ritem .a{color:var(--grn);font-weight:600;overflow-wrap:anywhere}
+details summary{cursor:pointer;color:var(--mut);padding:6px 0}
+
+/* dominio / progreso */
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mut);font-weight:500;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.qrow{display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:start;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.qrow .qa{grid-column:2/4;color:var(--grn);font-weight:600;font-size:14px}
+.ach{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.ach .a{display:flex;gap:12px;align-items:flex-start}
+.ach .a .m{font-size:26px;filter:grayscale(1);opacity:.35}
+.ach .a.on .m{filter:none;opacity:1}
+.ach .a.on{border-color:rgba(43,227,160,.45)}
+.ach .a b{display:block;font-size:14px}
+.ach .a small{color:var(--mut)}
+
+/* modal / toast */
+.ov{position:fixed;inset:0;background:rgba(2,4,12,.78);display:grid;place-items:center;z-index:80;padding:16px}
+.modal{background:var(--surf);border:1px solid var(--line2);border-radius:18px;padding:22px;max-width:520px;width:100%;max-height:88vh;overflow:auto}
+.modal h3{margin-bottom:8px}
+.modal p{color:var(--mut)}
+.modal textarea{width:100%;height:150px;background:var(--bg);border:1px solid var(--line2);border-radius:12px;padding:10px;font-family:var(--f-m);font-size:12px;resize:vertical}
+#toasts{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;z-index:90;max-width:340px}
+.toast{background:var(--surf2);border:1px solid var(--vio);border-radius:12px;padding:10px 14px;animation:fade .3s;box-shadow:0 10px 30px -10px rgba(160,119,255,.6)}
+.toast b{display:block}
+
+@media (max-width:860px){
+  .stats{grid-template-columns:repeat(3,1fr)}
+  .cta{grid-template-columns:repeat(2,1fr)}
+  .two,.modes{grid-template-columns:1fr}
+  .hero{grid-template-columns:1fr}
+  .ring{margin:0 auto;order:-1}
+  .xpbar{width:70px}
+}
+@media (max-width:720px){
+  .nav{position:fixed;left:0;right:0;bottom:0;margin:0;background:rgba(5,8,19,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));justify-content:space-around;z-index:55}
+  .nav button{flex-direction:column;gap:2px;font-size:11px;padding:6px 8px}
+  .lvl .tag{display:none}
+  .grade3{grid-template-columns:1fr}
+  .rhead{grid-template-columns:1fr;justify-items:center;text-align:center}
+  #toasts{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+}
+@media (max-width:480px){.stats{grid-template-columns:repeat(2,1fr)}.qcard{padding:20px 16px}.brand span{display:none}}
+</style>
+</head><body>
+<div id="app"></div>
+<div id="toasts" aria-live="polite"></div>
+<script>
+'use strict';
+/* ====================== BANCO DE PREGUNTAS ====================== */
+const BANK = `MA|mat|MATERIA · ¿Qué es la materia?|Ocupa lugar;Ocupa un lugar;Ocupa lugar en el espacio;Todo lo que ocupa un lugar en el espacio|Materia = todo lo que ocupa un lugar en el espacio.
+MA|cue|CUERPO · ¿Qué es un cuerpo?|Porción limitada de materia;Porción limitada;Parte limitada de la materia|Posee masa, volumen y límites definidos.
+MA|sus|SUSTANCIA · ¿Qué es una sustancia?|Composición definida;Composición constante;Composición definida y propiedades específicas|Forma de materia con composición definida (constante) y propiedades específicas.
+MA|sus|MATERIA vs SUSTANCIA · ¿Toda materia es sustancia? (Sí/No)|No|Toda sustancia es materia, pero no toda materia es sustancia.
+MA|masa|MASA · ¿Qué es la masa?|Cantidad de materia;Medida de la cantidad de materia|Medida cuantitativa de la cantidad de materia de un cuerpo.
+MA|masa|MASA · ¿Propiedad intrínseca o extrínseca?|Intrínseca;Intrinseca|Intrínseca e invariable: no cambia con el lugar ni el estado físico.
+MA|peso|MASA vs PESO · ¿Cuál varía según el lugar?|Peso;El peso|La masa es constante; el peso varía porque la gravedad varía.
+MA|peso|PESO · ¿Qué es el peso?|Fuerza de gravedad;Fuerza gravitatoria;Fuerza que ejerce la gravedad;La fuerza que ejerce la gravedad sobre el objeto|Es la fuerza que ejerce la gravedad sobre el objeto.
+MA|peso|GRAVEDAD · ¿Valor de g en la Tierra?|9.8 m/s²;9.8 m/s2;9.8|g = 9.8 m/s².|x
+MA|peso|PESO · ¿Fórmula del peso? (P = ?)|P = m·g;P=m*g;P=mg;m*g;masa por gravedad|Peso = masa × gravedad.|xc
+MA|peso|MASA · ¿Fórmula de la masa con fuerza y gravedad? (m = ?)|m = F/g;m=f/g;f/g|Masa = fuerza ÷ gravedad (aceleración de la gravedad).|x
+MA|uni|MASA · ¿Unidad de masa en el SI?|Kilogramo;kg|Unidad de referencia en el SI: kilogramo (kg).
+MA|peso|BÁSCULAS · ¿Qué miden realmente?|Fuerza;Peso;Fuerza (peso)|Miden fuerza (peso) pero muestran unidades de masa.
+MA|peso|MANZANA de 0.100 kg · ¿Cuánto pesa en la Tierra?|0.98 N;0.98 newtons;0.98|0.100 kg × 9.8 m/s² = 0.98 N.|x
+VO|vol|VOLUMEN · ¿Qué mide el volumen?|Espacio tridimensional;Espacio que ocupa un cuerpo;Espacio en 3 dimensiones|Espacio tridimensional que ocupa un cuerpo.
+VO|vol|VOLUMEN · ¿Cuáles son sus tres dimensiones?|Largo, ancho, alto;Largo ancho y alto;Alto, largo, ancho|Lo alto, lo ancho y lo largo.
+VO|vol|VOLUMEN · ¿Qué volumen tienen los sólidos?|Fijo;Volumen fijo|Sólidos: volumen fijo.
+VO|vol|VOLUMEN · ¿Qué forma toman líquidos y gases?|Del recipiente;Forma del recipiente;La del recipiente|Toman la forma del recipiente que ocupan.
+VO|vol|VOLUMEN · También se define como longitud elevada al...|Cubo;Al cubo|Longitud elevada al cubo.
+VO|vol|VOLUMEN · ¿Propiedad extensiva o intensiva?|Extensiva|Su valor depende de la cantidad de materia.
+VO|med|VOLUMEN DE SÓLIDOS REGULARES · ¿Fórmula general?|Área base por altura;Área de la base por altura;Base por altura;Área base x altura|Área de la base × altura.
+VO|med|VOLUMEN DE PRISMA RECTANGULAR · ¿Fórmula?|Largo por ancho por alto;Largo x ancho x alto;Largo × ancho × alto|Largo × ancho × alto.
+VO|med|VOLUMEN DE LÍQUIDOS · ¿Con qué se miden?|Instrumentos graduados;Recipientes graduados;Pipetas;Matraces volumétricos|Pipetas, jeringas, matraces volumétricos y otros recipientes graduados.
+VO|med|VOLUMEN DE LÍQUIDOS CON MASA Y DENSIDAD · ¿Fórmula? (V = ?)|V = m/ρ;V=m/p;V=m/d;m/ρ;masa entre densidad|Volumen = masa ÷ densidad.|x
+VO|arq|VOLUMEN DE SÓLIDOS IRREGULARES · ¿Qué principio se usa?|Arquímedes;Principio de Arquímedes|Principio de Arquímedes.
+VO|arq|ARQUÍMEDES · ¿Qué recibe un cuerpo sumergido en un fluido?|Empuje hacia arriba;Empuje ascendente;Empuje|Empuje hacia arriba igual al peso del fluido que desaloja.
+VO|uni|UNIDADES DE VOLUMEN · 1 cm³ equivale a ¿cuántos mL?|1 mL;1 ml;1|1 cm³ = 1 mL.|x
+VO|uni|UNIDADES DE VOLUMEN · 1 m³ equivale a ¿cuántos litros?|1000 L;1,000 L;1000 litros;1000|1 m³ = 1000 L.|x
+VO|ej|EJERCICIO · Contenedor de base cuadrada (2 m por lado) y 3 m de alto: ¿volumen?|12 m³;12 m3;12|2 × 2 × 3 = 12 m³.|x||Tu libreta dice 24 m³ y 12 cm³; el resultado correcto es 12 m³.
+VO|ej|EJERCICIO · Roca: V inicial 128 mL, V final 137 mL: ¿volumen de la roca?|9 mL;9 cm³;9 cm3;9 ml;9|137 − 128 = 9 mL = 9 cm³.|x||Tu libreta escribe '9 ml³'; lo correcto es 9 mL (o 9 cm³).
+DE|den|DENSIDAD · ¿Qué es la densidad?|Masa entre volumen;Relación masa volumen;Relación entre masa y volumen|Propiedad física que relaciona masa y volumen de una sustancia.
+DE|den|DENSIDAD · ¿Fórmula? (ρ = ?)|ρ = m/V;p=m/v;ρ=m/v;d=m/v;m/v;masa entre volumen|Densidad = masa ÷ volumen.|x||En tu libreta, al despejar volumen escribes 'densidad (V)'; la densidad es ρ y V es volumen.
+DE|den|DENSIDAD · ¿Qué símbolo la representa?|ρ;rho;p|ρ (rho).|x
+DE|den|DENSIDAD ALTA · Mucha masa en...|Poco volumen|Alta densidad = mucha masa en poco volumen.
+DE|uni|DENSIDAD · ¿Unidad en el SI?|kg/m³;kg/m3;Kilogramos por metro cúbico|Kilogramo por metro cúbico.|x
+DE|uni|DENSIDAD · ¿Unidades comunes en química?|g/cm³ y g/mL;g/cm3 y g/ml;g/cm³;g/mL;g/ml|Gramos por cm³ o gramos por mililitro.|x
+DE|rel|DENSIDAD RELATIVA · ¿Qué unidades tiene?|Ninguna;Sin unidades;Adimensional|Compara dos densidades (generalmente con el agua): no tiene unidades.
+DE|fac|DENSIDAD · ¿Cuáles son los 4 factores que la afectan?|Temperatura, presión, composición, estado físico;Temperatura presión composición y estado físico|Temperatura, presión, composición del material y estado físico.
+DE|tem|TEMPERATURA · Si aumenta, la densidad...|Disminuye;Baja|Las partículas ganan energía, se separan y el volumen aumenta.
+DE|tem|AGUA · ¿A qué temperatura es máxima su densidad?|4 °C;4°C;4 grados;4|Aprox. 4 °C.|x
+DE|tem|HIELO · ¿Por qué flota sobre el agua líquida?|Menos denso;Menor densidad;Se expande|Bajo 4 °C el agua se expande: el hielo es menos denso.
+DE|pre|PRESIÓN · Si aumenta, la densidad...|Aumenta;Sube|Las partículas se comprimen y ocupan menor volumen.
+DE|pre|PRESIÓN · ¿En qué estado influye más?|Gases;Gas|En líquidos y sólidos el efecto es mucho menor.
+DE|com|COMPOSICIÓN · La densidad depende directamente de...|Naturaleza de la sustancia;Naturaleza;Composición|Materiales distintos tienen distinta masa por unidad de volumen.
+DE|com|COMPOSICIÓN · ¿Por qué los metales tienen alta densidad?|Átomos compactos;Átomos muy compactos|Sus átomos están muy compactos; los gases tienen baja densidad por la separación entre moléculas.
+DE|est|ESTADO FÍSICO · Ordena de mayor a menor densidad: sólido, líquido, gas|Sólidos, líquidos, gases;Sólido, líquido, gas|Sólidos > líquidos > gases (distancia entre partículas).|o
+DE|flo|FLOTACIÓN · Un objeto flota si su densidad es...|Menor que el líquido;Menor|Menor que la del líquido (principio de Arquímedes).
+DE|den|DENSIDAD · ¿Masa con densidad y volumen? (m = ?)|m = ρ·V;m=ρ*v;m=p*v;m=d*v;densidad por volumen|Masa = densidad × volumen.|xc
+DE|den|DENSIDAD · ¿Propiedad física o química?|Física;Fisica|Propiedad física.
+DE|den|DENSIDAD · ¿Propiedad extensiva o intensiva?|Intensiva|No depende de la cantidad de muestra.`;
+const TOPICS = [
+ {id:'MA',name:'Materia, masa y peso',ico:'scale'},
+ {id:'VO',name:'Volumen',ico:'cube'},
+ {id:'DE',name:'Densidad',ico:'gauge'}
+];
+const TBY = Object.fromEntries(TOPICS.map(t=>[t.id,t]));
+const ICONS = {
+ atom:'<circle cx="12" cy="12" r="1.7" fill="currentColor"/><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)"/>',
+ flask:'<path d="M9 3h6M10 3v6l-5.5 9.5A1.6 1.6 0 0 0 5.9 21h12.2a1.6 1.6 0 0 0 1.4-2.5L14 9V3"/><path d="M7.5 15h9"/>',
+ mix:'<path d="M6 3h12M7 3v16a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V3"/><path d="M7 11h10"/><circle cx="10.5" cy="15" r=".9"/><circle cx="14" cy="17" r=".9"/>',
+ drop:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+ lens:'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+ scale:'<path d="M12 4v16M7 20h10M5 8l7-3 7 3"/><path d="M5 8l-3 7a3.5 3.5 0 0 0 6 0zM19 8l-3 7a3.5 3.5 0 0 0 6 0z"/>',
+ cube:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
+ gauge:'<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1"/>',
+ home:'<path d="M4 11l8-7 8 7v9H4z"/>', play:'<path d="M7 4l13 8-13 8z"/>', grid:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+ chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M8 21h8M10 17h4"/>'
+};
+const ic = (n,c='') => `<svg class="ico ${c}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||''}</svg>`;
+
+function hash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)}
+const QS = BANK.trim().split('\n').filter(Boolean).map(line=>{
+  const [t,g,q,a,e='',fl='',n=''] = line.split('|');
+  return {id:hash(t+q), t, g:t+'.'+g, q:q.trim(), a:a.split(';').map(x=>x.trim()).filter(Boolean), e:e.trim(), x:fl.includes('x'), o:fl.includes('o'), c:fl.includes('c'), p:fl.includes('p'), n:n.trim()};
+});
+const BYID = Object.fromEntries(QS.map(q=>[q.id,q]));
+
+/* ====================== EVALUACIÓN DE RESPUESTAS ====================== */
+const STOP = new Set(['el','la','los','las','un','una','unos','unas','lo','es','son','se']);
+const CONN = new Set(['y','e']);
+function base(s){return String(s).normalize('NFKD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[μµ]/g,'u').replace(/[−–—]/g,'-')}
+function exactKey(s){
+  let t = base(s).replace(/[×·]/g,'*').replace(/÷/g,'/').replace(/[°º^\s"“”¿?¡!]/g,'');
+  t = t.replace(/(?<![\d.,])([1-9]\d{0,2})((?:,\d{3})+)(?![\d,])/g,(m,a,b)=>a+b.replace(/,/g,''));
+  t = t.replace(/(\d),(\d)/g,'$1.$2').replace(/[.,;]+$/,'');
+  return t;
+}
+function words(s){
+  return base(s).replace(/[×·*]/g,' x ').replace(/\bpor\b/g,' x ').replace(/[¿?¡!;:"“”()\[\]\/]/g,' ')
+    .replace(/(?<!\d)[,.]|[,.](?!\d)/g,' ').replace(/-(?!\d)/g,' ').split(/\s+/).filter(w=>w&&!STOP.has(w));
+}
+function lev(a,b){
+  const m=a.length,n=b.length; if(!m) return n; if(!n) return m;
+  const d=Array.from({length:m+1},(_,i)=>{const r=new Array(n+1).fill(0);r[0]=i;return r}); for(let j=0;j<=n;j++) d[0][j]=j;
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++){
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+    if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1]) d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1);
+  }
+  return d[m][n];
+}
+function judge(q,input){
+  const raw=String(input||'').trim();
+  if(!raw) return {ok:false,blank:true};
+  const uExact=exactKey(raw), uw=words(raw);
+  for(const alt of q.a){
+    if(q.x || /\d/.test(alt)){ if(uExact===exactKey(alt)) return {ok:true}; continue; }
+    const aw=words(alt);
+    if(uw.join(' ')===aw.join(' ')) return {ok:true};
+    if(!q.o){
+      const k=w=>w.filter(x=>!CONN.has(x)).sort().join(' ');
+      if(uw.length>1 && k(uw)===k(aw)) return {ok:true};
+    }
+    const ua=uw.join(' '), aa=aw.join(' ');
+    const tol = aa.length<5?0 : aa.length<10?1 : 2;
+    if(tol && lev(ua,aa)<=tol) return {ok:true,typo:alt};
+  }
+  return {ok:false};
+}
+
+/* ====================== ESTADO Y ALMACENAMIENTO ====================== */
+const KEY='quantum_chemistry_p3_v1';
+let storageOK=true, dirty=false;
+const defaults=()=>({v:1,q:{},xp:0,sid:0,sessions:[],days:{},ach:{},time:0,recovered:0,bestCombo:0,tot:{ans:0,cor:0,wr:0,rev:0},flags:{examBest:0,blitzBest:0,perfectTopic:false},created:Date.now()});
+function load(){
+  try{const r=localStorage.getItem(KEY); if(r){const o=JSON.parse(r); const d=defaults(); return Object.assign(d,o,{tot:Object.assign(d.tot,o.tot||{}),flags:Object.assign(d.flags,o.flags||{})});}}catch(e){storageOK=false}
+  return defaults();
+}
+let S=load();
+function save(){ try{localStorage.setItem(KEY,JSON.stringify(S)); dirty=false; if(!storageOK){storageOK=true;renderHeader()} }catch(e){ if(storageOK){storageOK=false;renderHeader()} } }
+const rec = id => S.q[id] || (S.q[id]={s:0,c:0,w:0,st:0,ls:-1,h:'',lw:0,lt:0,tm:0,err:false});
+const dkey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dayRec=()=>S.days[dkey()]||(S.days[dkey()]={ans:0,cor:0,sec:0});
+
+/* ====================== DOMINIO ====================== */
+function qState(id){const r=S.q[id]; if(!r||!r.s) return 'n'; if(r.st>=3) return 'g'; if(r.h==='w') return 'r'; return 'y'}
+const mast = id => {const r=S.q[id]; return r&&r.s ? Math.min(r.st,3)/3 : 0};
+function topicStats(tid){
+  const list=QS.filter(q=>tid?q.t===tid:true); const o={n:list.length,g:0,y:0,r:0,nw:0,ans:0,cor:0,wr:0,tm:0,errs:0,m:0};
+  for(const q of list){const st=qState(q.id); o[st==='n'?'nw':st]++; o.m+=mast(q.id); const r=S.q[q.id]; if(r){o.ans+=r.s;o.cor+=r.c;o.wr+=r.w;o.tm+=r.tm;if(r.err)o.errs++}}
+  o.pct=o.n?Math.round(100*o.m/o.n):0; o.acc=o.ans?Math.round(100*o.cor/o.ans):0; o.avg=o.ans?o.tm/o.ans:0;
+  return o;
+}
+const medal = p => p>=100?'🥇':p>=75?'🥈':p>=50?'🥉':'';
+function lvl(xp){const L=Math.floor((1+Math.sqrt(1+xp/12.5))/2),lo=50*L*(L-1),hi=50*(L+1)*L;return{L,lo,hi,p:Math.max(0,Math.min(1,(xp-lo)/(hi-lo)))}}
+const TITLES=['Aprendiz','Auxiliar de laboratorio','Analista','Químico junior','Catalizador','Sintetizador','Cuántico','Maestro del enlace','Arquitecto molecular','Nobel'];
+const titleOf = L => TITLES[Math.min(L-1,TITLES.length-1)];
+function streakDays(){
+  let n=0; const d=new Date(); if(!(S.days[dkey(d)]&&S.days[dkey(d)].ans>0)) d.setDate(d.getDate()-1);
+  while(S.days[dkey(d)]&&S.days[dkey(d)].ans>0){n++;d.setDate(d.getDate()-1)}
+  return n;
+}
+const fmtT=s=>{s=Math.round(s);if(s<60)return s+' s';const m=Math.floor(s/60);if(m<60)return m+' min';return Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min'};
+const fmtMS=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=(s,r=document)=>r.querySelector(s);
+const rnd=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ====================== LOGROS ====================== */
+const domCount=()=>QS.filter(q=>qState(q.id)==='g').length;
+const ACH=[
+ {id:'a10',ico:'🎯',n:'Primeros 10 aciertos',d:'10 respuestas correctas',ok:()=>S.tot.cor>=10},
+ {id:'a100',ico:'⚡',n:'100 aciertos',d:'100 respuestas correctas',ok:()=>S.tot.cor>=100},
+ {id:'a500',ico:'🔥',n:'500 aciertos',d:'500 respuestas correctas',ok:()=>S.tot.cor>=500},
+ {id:'m10',ico:'🧪',n:'10 dominadas',d:'10 preguntas dominadas',ok:()=>domCount()>=10},
+ {id:'m25',ico:'⚗️',n:'25 preguntas dominadas',d:'Domina 25 preguntas',ok:()=>domCount()>=25},
+ {id:'m100',ico:'🧬',n:'40 dominadas',d:'Domina 40 preguntas',ok:()=>domCount()>=40},
+ {id:'mall',ico:'👑',n:'Dominio absoluto',d:'Domina todo el banco',ok:()=>domCount()>=QS.length},
+ {id:'c10',ico:'🔗',n:'10 aciertos consecutivos',d:'Racha de 10 sin fallar',ok:()=>S.bestCombo>=10},
+ {id:'c25',ico:'⛓️',n:'25 consecutivos',d:'Racha de 25 sin fallar',ok:()=>S.bestCombo>=25},
+ {id:'pt',ico:'💎',n:'Cero errores en un tema',d:'Sesión de un tema, 10+ respuestas, sin errores',ok:()=>S.flags.perfectTopic},
+ {id:'t100',ico:'🏅',n:'100 % de un apartado',d:'Domina un tema completo',ok:()=>TOPICS.some(t=>topicStats(t.id).pct>=100)},
+ {id:'r5',ico:'🩹',n:'5 errores recuperados',d:'Convierte 5 errores en dominados',ok:()=>S.recovered>=5},
+ {id:'r20',ico:'🛠️',n:'Recuperación de 20 errores',d:'Convierte 20 errores en dominados',ok:()=>S.recovered>=20},
+ {id:'s3',ico:'📅',n:'3 días seguidos',d:'Estudia 3 días consecutivos',ok:()=>streakDays()>=3},
+ {id:'s7',ico:'🗓️',n:'Semana completa',d:'Estudia 7 días consecutivos',ok:()=>streakDays()>=7},
+ {id:'e80',ico:'📝',n:'Examen ≥ 80 %',d:'Saca 80 % o más en un examen',ok:()=>S.flags.examBest>=80},
+ {id:'e100',ico:'💯',n:'Examen perfecto',d:'Saca 100 % en un examen',ok:()=>S.flags.examBest>=100},
+ {id:'b20',ico:'🚀',n:'Ráfaga de 20',d:'20 aciertos en una ráfaga',ok:()=>S.flags.blitzBest>=20},
+ {id:'h1',ico:'⏱️',n:'1 hora de estudio',d:'Acumula 1 hora de estudio',ok:()=>S.time>=3600},
+ {id:'l5',ico:'⭐',n:'Nivel 5',d:'Llega al nivel 5',ok:()=>lvl(S.xp).L>=5},
+ {id:'l10',ico:'🌟',n:'Nivel 10',d:'Llega al nivel 10',ok:()=>lvl(S.xp).L>=10}
+];
+function checkAch(){
+  for(const a of ACH){ if(!S.ach[a.id] && a.ok()){ S.ach[a.id]=Date.now(); toast(`${a.ico} Logro desbloqueado`,a.n); } }
+}
+function toast(t,m){
+  const el=document.createElement('div'); el.className='toast'; el.innerHTML=`<b>${esc(t)}</b>${m?esc(m):''}`;
+  $('#toasts').appendChild(el); setTimeout(()=>el.remove(),4200);
+}
+
+/* ====================== MOTOR DE RESULTADOS ====================== */
+let SES=null, RES=null;
+function applyResult(q,res,o){
+  const r=rec(q.id), prev=JSON.parse(JSON.stringify(r)), ses=o.ses, d=dayRec();
+  const en={q,res,user:o.user||'',time:o.time,hinted:!!o.hinted,sid:o.sid,prev,gain:0,rec:false,comboBefore:ses?ses.combo:0,ts:Date.now()};
+  const t=Math.min(o.time||0,60);
+  r.s++; r.lt=Date.now(); r.tm+=t;
+  S.tot.ans++; d.ans++; if(ses) ses.ans++;
+  let gain=0;
+  if(res==='c'){
+    r.c++; r.h='c'; S.tot.cor++; d.cor++; if(ses) ses.cor++;
+    if(o.hinted){ gain=4; if(ses) ses.combo=0; }
+    else{
+      gain=10;
+      if(ses){ ses.combo++; ses.maxCombo=Math.max(ses.maxCombo,ses.combo); gain+=Math.min(Math.floor(ses.combo/3),5)*2; if(ses.combo>S.bestCombo) S.bestCombo=ses.combo; }
+      if(t<4) gain+=3;
+      if(r.ls!==o.sid){
+        r.ls=o.sid; r.st++;
+        if(r.st===3){ gain+=20; if(r.err){ r.err=false; S.recovered++; en.rec=true; gain+=15; } }
+      }
+    }
+  } else if(res==='w'){
+    r.w++; r.h='w'; r.st=0; r.ls=o.sid; r.err=true; r.lw=Date.now(); S.tot.wr++; if(ses){ses.wr++;ses.combo=0}
+  } else {
+    r.h='r'; S.tot.rev++; gain=2; if(ses){ses.rev++;ses.combo=0}
+  }
+  const before=lvl(S.xp).L; S.xp+=gain; en.gain=gain; if(ses) ses.xp+=gain;
+  if(lvl(S.xp).L>before) toast('⬆️ Subiste de nivel','Nivel '+lvl(S.xp).L+' · '+titleOf(lvl(S.xp).L));
+  dirty=true; save(); checkAch();
+  return en;
+}
+function revertEntry(en){
+  const ses=SES, d=dayRec();
+  S.q[en.q.id]=en.prev; S.xp-=en.gain; S.tot.ans--; S.tot[en.res==='c'?'cor':en.res==='w'?'wr':'rev']--;
+  d.ans--; if(en.res==='c') d.cor--; if(en.rec) S.recovered--;
+  if(ses){ ses.ans--; ses[en.res==='c'?'cor':en.res==='w'?'wr':'rev']--; ses.xp-=en.gain; ses.combo=en.comboBefore; }
+}
+function lastEntryOf(list,q){for(let i=list.length-1;i>=0;i--) if(list[i].q===q) return list[i]; return null}
+function markCorrect(en,list,ses){
+  if(lastEntryOf(list,en.q)!==en) return false;
+  const prevSes=SES; SES=ses||SES;
+  revertEntry(en);
+  const ne=applyResult(en.q,'c',{sid:en.sid,time:en.time,user:en.user,ses:SES});
+  SES=prevSes;
+  list[list.indexOf(en)]=ne;
+  if(ses){ ses.pending=ses.pending.filter(p=>p.id!==en.q.id); ses.related=null; ses.done&&ses.done.add(en.q.id) }
+  return ne;
+}
+
+/* ====================== SELECCIÓN DE PREGUNTAS ====================== */
+function weight(q){
+  const r=S.q[q.id]; if(!r||!r.s) return 3;
+  let w;
+  if(r.st>=3) w=0.35/(1+(r.st-3)*0.5);
+  else if(r.h==='w'){ w=5+4*Math.exp(-((Date.now()-r.lw)/864e5)/2); }
+  else w=2.2+(r.h==='r'?1:0);
+  const tot=r.c+r.w; if(tot) w*=1+r.w/tot;
+  return w;
+}
+function wpick(list){
+  const ws=list.map(weight), sum=ws.reduce((a,b)=>a+b,0); let x=Math.random()*sum;
+  for(let i=0;i<list.length;i++){x-=ws[i]; if(x<=0) return list[i]}
+  return list[list.length-1];
+}
+function relatedFor(q){
+  const c=QS.filter(x=>x.g===q.g&&x.id!==q.id); if(!c.length) return null;
+  c.sort((a,b)=>weight(b)-weight(a)); return c[rnd(Math.min(3,c.length))];
+}
+function pickNext(s){
+  if(s.related){const r=s.related; s.related=null; s.relFlag=true; return r}
+  s.relFlag=false;
+  const due=s.pending.filter(p=>p.due<=s.n).sort((a,b)=>a.due-b.due)[0];
+  if(due){s.pending=s.pending.filter(p=>p!==due); return BYID[due.id]}
+  const pend=new Set(s.pending.map(p=>p.id));
+  const recent=s.hist.slice(-Math.min(4,Math.max(0,s.pool.length-1)));
+  let c=s.pool.filter(q=>!recent.includes(q.id)&&!pend.has(q.id));
+  if(!c.length&&s.pending.length){const p=s.pending.sort((a,b)=>a.due-b.due)[0]; s.pending=s.pending.filter(x=>x!==p); return BYID[p.id]}
+  if(!c.length) c=s.pool.filter(q=>!recent.includes(q.id)); if(!c.length) c=s.pool;
+  return wpick(c);
+}
+function newSes(mode,pool,extra={}){
+  S.sid++; save();
+  SES=Object.assign({id:S.sid,mode,pool,hist:[],pending:[],n:0,ans:0,cor:0,wr:0,rev:0,xp:0,combo:0,maxCombo:0,start:Date.now(),entries:[],cur:null,done:new Set(),related:null,relFlag:false,topics:null},extra);
+  return SES;
+}
+
+/* ====================== NAVEGACIÓN ====================== */
+const UI={view:'home',topics:new Set(),examN:20,blitzT:60,openTopic:null,filt:'all',shown:new Set(),lastAct:Date.now()};
+function go(v){
+  const leave=()=>{ if(SES){ finishSession(false); } UI.view=v; RES=null; render(); window.scrollTo(0,0) };
+  if(SES&&SES.mode==='exam'&&!SES.graded&&SES.ex.ans.some(a=>a&&a.trim())) return modal('Abandonar el examen','Si sales ahora, las respuestas de este examen no se calificarán.',[{t:'Seguir en el examen',c:'pri'},{t:'Salir sin calificar',c:'bad',f:leave}]);
+  leave();
+}
+function modal(title,html,btns,onopen){
+  const ov=document.createElement('div'); ov.className='ov';
+  ov.innerHTML=`<div class="modal" role="dialog" aria-modal="true"><h3>${esc(title)}</h3><div>${html.startsWith('<')?html:'<p>'+esc(html)+'</p>'}</div><div class="row" style="margin-top:16px;justify-content:flex-end">${btns.map((b,i)=>`<button class="btn ${b.c||''}" data-mb="${i}">${esc(b.t)}</button>`).join('')}</div></div>`;
+  document.body.appendChild(ov);
+  const close=()=>ov.remove();
+  ov.addEventListener('click',e=>{const b=e.target.closest('[data-mb]'); if(!b) return; const bt=btns[+b.dataset.mb]; if(bt.f){ if(bt.f(ov)===false) return } close()});
+  if(onopen) onopen(ov);
+  const f=ov.querySelector('textarea,input,button'); f&&f.focus();
+  return ov;
+}
+const modalOpen=()=>!!document.querySelector('.ov');
+
+/* ====================== VISTAS ====================== */
+const app=()=>$('#app');
+function render(){
+  if(!$('#hdr')) app().innerHTML='<header class="hdr" id="hdr"></header><main class="wrap" id="main"></main>';
+  renderHeader();
+  const m=$('#main'); const changed=render.last!==UI.view; render.last=UI.view; m.style.animation='none'; void m.offsetWidth; if(changed) m.style.animation='';
+  const v=UI.view;
+  if(v==='session'){ m.innerHTML=SES?sessionHTML():''; afterSession(); }
+  else if(v==='results') m.innerHTML=resultsHTML();
+  else if(v==='study') m.innerHTML=studyHTML();
+  else if(v==='dominio') m.innerHTML=dominioHTML();
+  else if(v==='progreso') m.innerHTML=progresoHTML();
+  else if(v==='logros') m.innerHTML=logrosHTML();
+  else m.innerHTML=homeHTML();
+}
+function renderHeader(){
+  const h=$('#hdr'); if(!h) return;
+  const L=lvl(S.xp), cur=UI.view==='session'||UI.view==='results'?'study':UI.view;
+  const nav=[['home','Inicio','home'],['study','Estudiar','play'],['dominio','Dominio','grid'],['progreso','Progreso','chart'],['logros','Logros','trophy']];
+  h.innerHTML=`<div class="wrap"><button class="brand" data-a="go" data-v="home" aria-label="Inicio">${ic('atom','logo')}<span>QUANTUM CHEMISTRY</span></button>
+  <nav class="nav" aria-label="Principal">${nav.map(n=>`<button data-a="go" data-v="${n[0]}" class="${cur===n[0]?'on':''}">${ic(n[2])}<span>${n[1]}</span></button>`).join('')}</nav>
+  <div class="lvl"><span class="tag">NIV ${L.L} · ${esc(titleOf(L.L))}</span><div class="xpbar" title="${S.xp-L.lo} / ${L.hi-L.lo} XP"><i style="width:${Math.round(L.p*100)}%"></i></div><span class="chip">${S.xp} XP</span></div></div>
+  ${storageOK?'':'<div class="wrap"><div class="warn">Este navegador no permite guardar datos locales. Tu progreso no se conservará al cerrar. Usa Progreso → Exportar para respaldarlo.</div></div>'}`;
+}
+
+function ring(p,size=176,sw=12){
+  const r=(size-sw)/2,c=2*Math.PI*r;
+  return `<svg viewBox="0 0 ${size} ${size}"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4d8dff"/><stop offset=".6" stop-color="#a077ff"/><stop offset="1" stop-color="#2be3a0"/></linearGradient></defs><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#142046" stroke-width="${sw}"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="url(#rg)" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${c*p/100} ${c}"/></svg>`;
+}
+function segBar(s,big=false){
+  const n=s.n||1, w=k=>(100*s[k]/n).toFixed(2)+'%';
+  return `<div class="bar ${big?'big':''}"><i class="g" style="width:${w('g')}"></i><i class="y" style="width:${w('y')}"></i><i class="r" style="width:${w('r')}"></i><i class="n" style="width:${w('nw')}"></i></div>`;
+}
+function lineChart(vals,labels){
+  const w=560,h=170,p={l:34,r:14,t:12,b:22};
+  if(!vals.length) return `<div style="color:var(--mut);padding:30px 0;text-align:center">Aún no hay sesiones. Completa una para ver tu curva de dominio.</div>`;
+  const X=i=>p.l+(vals.length===1?(w-p.l-p.r)/2:i*(w-p.l-p.r)/(vals.length-1)), Y=v=>p.t+(h-p.t-p.b)*(1-v/100);
+  const pts=vals.map((v,i)=>[X(i),Y(v)]), path=pts.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' ');
+  const area=path+` L${pts[pts.length-1][0].toFixed(1)} ${Y(0)} L${pts[0][0].toFixed(1)} ${Y(0)} Z`;
+  const last=pts[pts.length-1];
+  return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Evolución del dominio por sesión" style="width:100%;height:auto"><defs><linearGradient id="la" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4d8dff" stop-opacity=".4"/><stop offset="1" stop-color="#4d8dff" stop-opacity="0"/></linearGradient></defs>
+  ${[0,50,100].map(v=>`<line x1="${p.l}" x2="${w-p.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#22305f" stroke-dasharray="3 4"/><text x="${p.l-6}" y="${Y(v)+4}" text-anchor="end" fill="#93a0cc" font-size="11">${v}%</text>`).join('')}
+  <path d="${area}" fill="url(#la)"/><path d="${path}" fill="none" stroke="#4d8dff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  ${pts.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="3" fill="#0e1731" stroke="#4d8dff" stroke-width="2"/>`).join('')}
+  <circle cx="${last[0]}" cy="${last[1]}" r="5" fill="#2be3a0"/><text x="${Math.min(last[0],w-p.r-18)}" y="${Math.max(last[1]-10,10)}" text-anchor="middle" fill="#2be3a0" font-size="12" font-weight="600">${vals[vals.length-1]}%</text>
+  <text x="${p.l}" y="${h-4}" fill="#93a0cc" font-size="11">${labels[0]}</text><text x="${w-p.r}" y="${h-4}" text-anchor="end" fill="#93a0cc" font-size="11">${labels[1]}</text></svg>`;
+}
+function accBars(sess){
+  if(!sess.length) return '';
+  const w=560,h=90,n=sess.length,bw=Math.min(22,(w-20)/n-3);
+  return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto" role="img" aria-label="Precisión por sesión">${sess.map((s,i)=>{const x=10+i*((w-20)/n),bh=Math.max(2,(h-18)*s.acc/100);return `<rect x="${x}" y="${h-14-bh}" width="${bw}" height="${bh}" rx="3" fill="${s.acc>=80?'#2be3a0':s.acc>=50?'#ffc65a':'#ff5f7e'}"/>`}).join('')}<text x="10" y="${h-2}" fill="#93a0cc" font-size="11">Precisión por sesión (verde ≥ 80 %)</text></svg>`;
+}
+
+function weakTopic(){
+  let best=null;
+  for(const t of TOPICS){ const s=topicStats(t.id); if(!s.ans) continue; const score=(1-s.pct/100)*0.55+(1-s.acc/100)*0.45; if(!best||score>best.score) best={t,s,score}; }
+  return best;
+}
+function homeHTML(){
+  const all=topicStats(), st=streakDays(), wk=weakTopic();
+  const pend=all.n-all.g, sess=S.sessions.slice(-20);
+  return `
+  <section class="card glow hero">
+    <div><div class="eyebrow">Memorización por recuerdo activo</div>
+      <h1>Responde sin mirar.<br><span>Domina tus apuntes.</span></h1>
+      <p>${all.n} preguntas de 1 a 3 palabras sacadas de tu libreta. Las que fallas vuelven hasta que las dominas.</p>
+      <div class="chips"><span class="chip">${ic('flask')} ${TOPICS.length} temas</span><span class="chip">🔥 Racha ${st} ${st===1?'día':'días'}</span><span class="chip">Nivel ${lvl(S.xp).L} · ${esc(titleOf(lvl(S.xp).L))}</span></div></div>
+    <div class="ring">${ring(all.pct)}<div class="c"><b>${all.pct}%</b><span>Dominio</span></div></div>
+  </section>
+  <div class="stats" style="margin-top:14px">
+    <div class="stat"><b>${all.n}</b><span>Preguntas</span></div>
+    <div class="stat"><b style="color:var(--grn)">${all.g}</b><span>Dominadas</span></div>
+    <div class="stat"><b>${pend}</b><span>Pendientes</span></div>
+    <div class="stat"><b style="color:${all.errs?'var(--red)':'var(--tx)'}">${all.errs}</b><span>Errores acumulados</span></div>
+    <div class="stat"><b>${st}</b><span>Racha de días</span></div>
+    <div class="stat"><b>${fmtT(S.time)}</b><span>Tiempo estudiado</span></div>
+  </div>
+  <div class="cta">
+    <button class="btn pri" data-a="quick" data-m="flash">${ic('play')} Comenzar a estudiar</button>
+    <button class="btn" data-a="quick" data-m="exam">${ic('lens')} Examen aleatorio</button>
+    <button class="btn" data-a="quick" data-m="errors">${ic('flask')} Repasar errores${all.errs?` (${all.errs})`:''}</button>
+    <button class="btn" data-a="go" data-v="dominio">${ic('grid')} Dominio total</button>
+  </div>
+  <div class="two" style="margin-top:14px">
+    <div class="card weak"><div class="eyebrow">Tu punto débil de hoy</div>
+      ${wk?`<h3>${esc(wk.t.name)}</h3><p>Dominio ${wk.s.pct}% · precisión ${wk.s.acc}% · ${wk.s.errs} ${wk.s.errs===1?'error pendiente':'errores pendientes'}.</p><button class="btn pri" data-a="studyTopic" data-t="${wk.t.id}">Atacar este tema</button>`
+        :`<h3>Aún sin datos</h3><p>Contesta unas preguntas y aquí aparecerá el tema donde peor te va.</p><button class="btn pri" data-a="quick" data-m="flash">Empezar</button>`}
+    </div>
+    <div class="card"><div class="eyebrow">Tu progreso</div><div style="margin-top:8px">${lineChart(sess.map(s=>s.pct),[sess.length?'Sesión '+(S.sessions.length-sess.length+1):'',sess.length?'Sesión '+S.sessions.length:''])}</div></div>
+  </div>
+  <div class="sec"><h2>Temas</h2><small>Dominio y preguntas por apartado</small></div>
+  <div class="topics">${TOPICS.map(topicCard).join('')}</div>`;
+}
+function topicCard(t){
+  const s=topicStats(t.id);
+  return `<div class="card topic"><div class="th"><div class="ti">${ic(t.ico)}</div><div><h3>${esc(t.name)}</h3><small>${s.n} preguntas</small></div><span class="pcnt">${s.pct}% <span class="medal">${medal(s.pct)}</span></span></div>${segBar(s)}
+  <div class="row" style="justify-content:space-between"><small style="color:var(--mut)">🟢 ${s.g} · 🟡 ${s.y} · 🔴 ${s.r+s.nw}</small><button class="btn sm" data-a="studyTopic" data-t="${t.id}">Estudiar</button></div></div>`;
+}
+
+function studyHTML(){
+  const sel=UI.topics, errs=QS.filter(q=>S.q[q.id]&&S.q[q.id].err).length;
+  const n=poolFilter().length;
+  return `<div class="sec" style="margin-top:0"><h2>Elige cómo estudiar</h2><small>${n} preguntas en el alcance actual</small></div>
+  <div class="card" style="margin-bottom:14px"><div class="eyebrow" style="margin-bottom:10px">Alcance</div>
+    <div class="chips"><button class="chipb ${sel.size===0?'on':''}" data-a="tsel" data-t="all">Todos los temas</button>${TOPICS.map(t=>`<button class="chipb ${sel.has(t.id)?'on':''}" data-a="tsel" data-t="${t.id}">${esc(t.name)}</button>`).join('')}</div></div>
+  <div class="modes">
+    <div class="card mode"><h3><span class="n">01</span>Memorización rápida</h3><p>Una pregunta a la vez, respuesta oculta. Escríbela o recuérdala, revela y califícate. Aleatorio y adaptativo.</p><div class="row"><button class="btn pri" data-a="start" data-m="flash">Empezar</button><span class="chip"><kbd>Enter</kbd> revela</span></div></div>
+    <div class="card mode"><h3><span class="n">02</span>Examen sorpresa</h3><p>Preguntas mezcladas de todos los temas, sin pistas ni respuestas. Se califica al entregar.</p><div class="row"><select id="exN" data-c="examN" aria-label="Número de preguntas">${[10,20,30,50,QS.length].map(v=>`<option value="${v}" ${UI.examN===v?'selected':''}>${v===QS.length?'Todas ('+v+')':v+' preguntas'}</option>`).join('')}</select><button class="btn pri" data-a="start" data-m="exam">Empezar</button></div></div>
+    <div class="card mode"><h3><span class="n">03</span>Ráfaga de preguntas</h3><p>Ritmo rápido contra el reloj. Responde, ve el resultado y sigue. Entrena la respuesta automática.</p><div class="row"><select data-c="blitzT" aria-label="Duración">${[45,60,90].map(v=>`<option value="${v}" ${UI.blitzT===v?'selected':''}>${v} segundos</option>`).join('')}</select><button class="btn pri" data-a="start" data-m="blitz">Empezar</button></div></div>
+    <div class="card mode"><h3><span class="n">04</span>Repaso de errores</h3><p>Todo lo que has fallado, con prioridad a lo reciente. Una pregunta sale de la lista solo al acertarla 3 veces en rondas distintas.</p><div class="row"><button class="btn pri" data-a="start" data-m="errors" ${errs?'':'disabled'}>${errs?`Repasar ${errs}`:'Sin errores'}</button></div></div>
+    <div class="card mode" style="grid-column:1/-1"><h3><span class="n">05</span>Dominio total</h3><p>Mapa de todo el banco: 🔴 no dominado, 🟡 en proceso, 🟢 dominado (3 aciertos en rondas distintas y sin pistas).</p><div class="row"><button class="btn pri" data-a="go" data-v="dominio">Ver mi dominio</button></div></div>
+  </div>`;
+}
+function poolFilter(){ return QS.filter(q=>UI.topics.size===0||UI.topics.has(q.t)) }
+function scopeLabel(){ return UI.topics.size===0?'Todos los temas':[...UI.topics].map(t=>TBY[t].name).join(' + ') }
+
+/* ---------- inicio de modos ---------- */
+function startFlash(mode,topics){
+  let pool=QS.filter(q=>!topics||topics.size===0||topics.has(q.t));
+  if(mode==='errors'){ pool=pool.filter(q=>S.q[q.id]&&S.q[q.id].err); if(!pool.length){toast('Sin errores pendientes','Nada que repasar por ahora.');return} }
+  newSes(mode,pool,{topics:topics&&topics.size?new Set(topics):null,label:topics&&topics.size?[...topics].map(t=>TBY[t].name).join(' + '):'Todos los temas'});
+  nextQ(); UI.view='session'; RES=null; render();
+}
+function startExam(n,topics){
+  const pool=QS.filter(q=>!topics||topics.size===0||topics.has(q.t));
+  let qs=shuffle(pool).slice(0,Math.min(n,pool.length));
+  for(let i=1;i<qs.length;i++){ if(qs[i].g===qs[i-1].g){ const j=qs.findIndex((x,k)=>k>i&&x.g!==qs[i-1].g&&(i+1>=qs.length||x.g!==qs[i+1].g)); if(j>0)[qs[i],qs[j]]=[qs[j],qs[i]]; } }
+  newSes('exam',pool,{topics:topics&&topics.size?new Set(topics):null,label:'Examen sorpresa',ex:{qs,ans:qs.map(()=>''),t:qs.map(()=>0),i:0,vs:Date.now(),qs0:Date.now()},graded:false});
+  UI.view='session'; RES=null; render();
+}
+function startBlitz(sec,topics){
+  const pool=QS.filter(q=>!topics||topics.size===0||topics.has(q.t));
+  newSes('blitz',pool,{topics:topics&&topics.size?new Set(topics):null,label:'Ráfaga',blitz:{sec,left:sec,locked:false}});
+  nextQ(); UI.view='session'; RES=null; render();
+}
+function nextQ(){
+  const s=SES;
+  if(s.mode==='errors'&&s.done.size>=s.pool.length&&!s.pending.length){ return finishSession(true) }
+  const q=pickNext(s); s.n++; s.hist.push(q.id);
+  s.cur={q,t0:Date.now(),hinted:false,stage:'ask',hint:'',rel:s.relFlag};
+}
+
+/* ---------- sesión: HTML ---------- */
+function sessionHTML(){
+  if(SES.mode==='exam') return examHTML();
+  if(SES.mode==='blitz') return blitzHTML();
+  return flashHTML();
+}
+function dotsFor(id){const r=S.q[id]; const st=r?Math.min(r.st,3):0; return `<span class="dots" title="${st}/3 rondas correctas">${[0,1,2].map(i=>`<i class="${i<st?'on':''}"></i>`).join('')}</span>`}
+function qHead(q,extra=''){
+  const t=TBY[q.t];
+  return `<div class="qmeta">${ic(t.ico)}<span>${esc(t.name)}</span>${extra}${q.c?'<span class="tag" title="Dato que no aparece textual en tus apuntes">complemento</span>':''}${q.p?'<span class="tag">práctica</span>':''}<span style="margin-left:auto">${dotsFor(q.id)}</span></div>`;
+}
+function flashHTML(){
+  const s=SES,c=s.cur,q=c.q, acc=s.ans?Math.round(100*s.cor/s.ans):0;
+  const name=s.mode==='errors'?'Repaso de errores':'Memorización rápida';
+  let body='';
+  if(c.stage==='ask'){
+    body=`<input class="inp" id="ans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Escribe la respuesta, o recuérdala y revela" aria-label="Tu respuesta">
+      <div class="hint" id="hint">${esc(c.hint)}</div>
+      <div class="row"><button class="btn pri" data-a="reveal">Revelar respuesta <kbd>Enter</kbd></button><button class="btn ghost" data-a="hint">Pista</button></div>`;
+  } else if(c.stage==='revealed'){
+    body=`<div><div class="eyebrow">Respuesta</div><div class="answer">${esc(q.a[0])}</div></div>${extraInfo(q,true)}
+      <div class="grade3"><button class="btn ok" data-a="grade" data-r="c">Me la sé <kbd>1</kbd></button><button class="btn warnb" data-a="grade" data-r="r">Repasar <kbd>2</kbd></button><button class="btn bad" data-a="grade" data-r="w">No me la sé <kbd>3</kbd></button></div>`;
+  } else {
+    const ok=c.res==='c';
+    body=`<div class="verdict ${ok?'ok':'no'}">${ok?'✔ Correcto':'✘ Incorrecto'}${c.typo?` <small style="color:var(--mut);font-weight:400">(ortografía: ${esc(c.typo)})</small>`:''}</div>
+      ${c.user?`<div style="color:var(--mut)">Tu respuesta: <span style="color:${ok?'var(--grn)':'var(--red)'}">${esc(c.user)}</span></div>`:''}
+      ${ok?'':`<div><div class="eyebrow">Era</div><div class="answer">${esc(q.a[0])}</div></div>`}${extraInfo(q,!ok)}
+      <div class="row"><button class="btn pri" data-a="next">Siguiente <kbd>Enter</kbd></button>${ok?'':'<button class="btn ghost" data-a="override">Mi respuesta era válida <kbd>C</kbd></button>'}</div>`;
+  }
+  return `<section class="sess"><div class="sbar"><div class="slab">${name}<small>${esc(s.label)}${s.mode==='errors'?` · ${s.done.size}/${s.pool.length} recuperadas en esta ronda`:''}</small></div>
+    <div class="sst"><span class="chip">${s.ans} resp.</span><span class="chip">${acc}%</span><span class="chip">🔥 ${s.combo}</span><span class="chip">+${s.xp} XP</span></div><button class="btn sm ghost" data-a="end">Terminar</button></div>
+    <div class="card glow qcard" id="qc">${qHead(q,c.rel?'<span class="tag rel">pregunta relacionada</span>':'')}<h2 class="qtext">${esc(q.q)}</h2>${body}</div></section>`;
+}
+function extraInfo(q,showExpl){
+  return (showExpl&&q.e?`<div class="expl">${esc(q.e)}</div>`:'')+(q.n?`<div class="note">Nota sobre tus apuntes: ${esc(q.n)}</div>`:'');
+}
+function blitzStatsHTML(){const s=SES;return `<span class="chip">✔ ${s.cor}</span><span class="chip">✘ ${s.wr}</span><span class="chip">🔥 ${s.combo}</span><span class="chip">+${s.xp} XP</span>`}
+function blitzHTML(){
+  const s=SES,c=s.cur,q=c.q,b=s.blitz;
+  return `<section class="sess"><div class="sbar"><div class="slab">Ráfaga<small>${esc(s.label)}</small></div><div class="sst" id="bst">${blitzStatsHTML()}</div><button class="btn sm ghost" data-a="end">Terminar</button></div>
+  <div class="timer" style="margin-bottom:14px"><i id="tbar" style="width:${100*b.left/b.sec}%"></i></div>
+  <div class="card glow qcard" id="qc"><div id="bmeta">${qHead(q)}</div><h2 class="qtext" id="bq">${esc(q.q)}</h2>
+  <input class="inp" id="ans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Responde y Enter" aria-label="Tu respuesta">
+  <div id="fb" style="min-height:44px" aria-live="polite"></div><div class="row" style="justify-content:space-between"><span class="big" id="tnum">${Math.ceil(b.left)}</span><span class="chip">Enter = responder</span></div></div></section>`;
+}
+function examHTML(){
+  const s=SES,e=s.ex,i=e.i,q=e.qs[i],tot=e.qs.length;
+  const answered=e.ans.filter(a=>a&&a.trim()).length;
+  return `<section class="sess"><div class="sbar"><div class="slab">Examen sorpresa<small>${esc(s.label)} · ${answered}/${tot} respondidas</small></div><span class="chip big" id="exT" style="font-size:16px">${fmtMS((Date.now()-e.vs)/1000)}</span><button class="btn sm pri" data-a="submitExam">Entregar</button></div>
+  <div class="timer" style="margin-bottom:14px"><i style="width:${100*(i+1)/tot}%;background:linear-gradient(90deg,var(--blue),var(--vio))"></i></div>
+  <div class="card glow qcard">${qHead(q).replace(/<span style="margin-left:auto">.*?<\/span>\s*<\/div>$/,'</div>')}<div class="eyebrow">Pregunta ${i+1} de ${tot}</div><h2 class="qtext">${esc(q.q)}</h2>
+  <input class="inp" id="ans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Tu respuesta" value="${esc(e.ans[i])}" aria-label="Tu respuesta">
+  <div class="row" style="justify-content:space-between"><button class="btn ghost" data-a="exprev" ${i===0?'disabled':''}>← Anterior</button>${i<tot-1?'<button class="btn pri" data-a="exnext">Siguiente → <kbd>Enter</kbd></button>':'<button class="btn pri" data-a="submitExam">Entregar examen</button>'}</div>
+  <div class="exnav">${e.qs.map((_,k)=>`<button data-a="exgo" data-i="${k}" class="${e.ans[k]&&e.ans[k].trim()?'done':''} ${k===i?'cur':''}" aria-label="Pregunta ${k+1}">${k+1}</button>`).join('')}</div></div></section>`;
+}
+function afterSession(){
+  if(!SES) return;
+  const a=$('#ans'); if(a){ if(SES.cur&&SES.cur.stage!=='checked'||SES.mode==='exam') a.focus(); }
+  if(SES.mode==='exam') SES.ex.qs0=Date.now();
+}
+
+/* ---------- acciones de sesión ---------- */
+function commitFlash(res,user,typo){
+  const s=SES,c=s.cur; if(c.stage==='checked') return;
+  const time=(Date.now()-c.t0)/1000;
+  const en=applyResult(c.q,res,{sid:s.id,time,hinted:c.hinted,user,ses:s});
+  s.entries.push(en); c.entry=en; c.res=res; c.user=user; c.typo=typo;
+  if(res==='c'&&!c.hinted) s.done.add(c.q.id); else if(res==='w') s.done.delete(c.q.id);
+  if(res==='w'){ s.pending.push({id:c.q.id,due:s.n+3+rnd(3)}); const r=relatedFor(c.q); if(r) s.related=r; }
+  else if(res==='r'){ s.pending.push({id:c.q.id,due:s.n+6+rnd(3)}); }
+  if(en.gain>0) floatXP('+'+en.gain);
+}
+function floatXP(t){const el=document.createElement('div');el.className='floatxp';el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),1000)}
+function flashAnswer(){
+  const c=SES.cur; if(c.stage!=='ask') return;
+  const inp=$('#ans'), v=inp?inp.value:'';
+  if(!v.trim()){ c.stage='revealed'; render(); return }
+  const j=judge(c.q,v);
+  commitFlash(j.ok?'c':'w',v.trim(),j.typo);
+  c.stage='checked'; render();
+  const qc=$('#qc'); qc&&qc.classList.add(j.ok?'flash-ok':'flash-no');
+}
+function flashNext(){
+  const s=SES; if(!s.cur||s.cur.stage==='ask') return;
+  nextQ(); if(SES&&UI.view==='session') render();
+}
+function gradeSelf(r){
+  const c=SES.cur; if(c.stage!=='revealed') return;
+  commitFlash(r,''); nextQ(); if(SES) render();
+}
+function doHint(){
+  const c=SES.cur; if(c.stage!=='ask') return;
+  c.hinted=true; const a=c.q.a[0].split(/\s+/);
+  c.hint=a.map(w=>w[0]+'·'.repeat(Math.max(0,w.length-1))).join('  ')+`  (${a.length} ${a.length===1?'palabra':'palabras'})`;
+  const h=$('#hint'); if(h) h.textContent=c.hint;
+}
+function overrideFlash(){
+  const s=SES,c=s.cur; if(c.stage!=='checked'||c.res==='c'||!c.entry) return;
+  const ne=markCorrect(c.entry,s.entries,s); if(!ne) return;
+  c.entry=ne; c.res='c'; s.done.add(c.q.id); toast('Marcada como correcta','Gracias, quedó registrada así.'); render();
+}
+/* ráfaga */
+let blitzTimer=null;
+function blitzAdvance(){
+  const s=SES; if(!s||s.mode!=='blitz'||s.blitz.over||!s.blitz.locked) return;
+  clearTimeout(s.blitz.to); s.blitz.locked=false; nextQ();
+  const c=s.cur, qc=$('#qc'); if(!qc) return;
+  $('#bmeta').innerHTML=qHead(c.q); $('#bq').textContent=c.q.q; $('#fb').innerHTML='';
+  const i=$('#ans'); i.value=''; i.readOnly=false; i.focus(); qc.classList.remove('flash-ok','flash-no');
+}
+function blitzAnswer(){
+  const s=SES,c=s.cur; if(!c||c.stage!=='ask'||s.blitz.locked) return;
+  const inp=$('#ans'); const v=inp?inp.value:''; if(!v.trim()) return;
+  const j=judge(c.q,v); const time=(Date.now()-c.t0)/1000;
+  const en=applyResult(c.q,j.ok?'c':'w',{sid:s.id,time,user:v.trim(),ses:s}); s.entries.push(en);
+  c.stage='checked'; c.res=j.ok?'c':'w'; s.blitz.locked=true; inp.readOnly=true;
+  if(j.ok&&en.gain) floatXP('+'+en.gain);
+  $('#fb').innerHTML=j.ok?`<div class="verdict ok">✔ ${esc(c.q.a[0])}</div>`:`<div class="verdict no">✘ Era: <span class="answer" style="font-size:22px">${esc(c.q.a[0])}</span></div>`;
+  $('#bst').innerHTML=blitzStatsHTML();
+  const qc=$('#qc'); qc.classList.remove('flash-ok','flash-no'); void qc.offsetWidth; qc.classList.add(j.ok?'flash-ok':'flash-no');
+  s.blitz.to=setTimeout(blitzAdvance,j.ok?380:1700);
+}
+function blitzTick(){
+  const s=SES; if(!s||s.mode!=='blitz'||UI.view!=='session'||s.blitz.over) return;
+  s.blitz.left=Math.max(0,s.blitz.sec-(Date.now()-s.start)/1000);
+  const tb=$('#tbar'); if(tb) tb.style.width=(100*s.blitz.left/s.blitz.sec)+'%';
+  const tn=$('#tnum'); if(tn) tn.textContent=Math.ceil(s.blitz.left);
+  if(s.blitz.left<=0){ s.blitz.over=true; finishSession(true); }
+}
+/* examen */
+function saveExamAns(){ const a=$('#ans'); if(a&&SES&&SES.mode==='exam'){ const e=SES.ex; e.ans[e.i]=a.value; e.t[e.i]+= (Date.now()-e.qs0)/1000; e.qs0=Date.now(); } }
+function exGo(i){ saveExamAns(); const e=SES.ex; e.i=Math.max(0,Math.min(e.qs.length-1,i)); render(); }
+function submitExam(){
+  saveExamAns();
+  const e=SES.ex, blank=e.ans.filter(a=>!a||!a.trim()).length;
+  const go=()=>gradeExam();
+  if(blank) modal('¿Entregar el examen?',`Tienes ${blank} ${blank===1?'pregunta sin responder':'preguntas sin responder'}. Contarán como error.`,[{t:'Seguir contestando',c:'ghost'},{t:'Entregar ya',c:'pri',f:go}]);
+  else go();
+}
+function gradeExam(){
+  const s=SES,e=s.ex; s.graded=true;
+  const order=e.qs.map((q,i)=>i);
+  for(const i of order){
+    const q=e.qs[i], v=e.ans[i]||'', j=judge(q,v);
+    const en=applyResult(q,j.ok?'c':'w',{sid:s.id,time:Math.max(1,e.t[i]),user:v.trim(),ses:s});
+    en.blank=!v.trim(); s.entries.push(en);
+  }
+  finishSession(true);
+}
+
+/* ---------- cierre de sesión ---------- */
+function finishSession(show){
+  const s=SES; if(!s) return;
+  SES=null; clearInterval(blitzTimer);
+  if(s.mode==='exam'&&!s.graded){ UI.view='study'; render(); return }
+  const ans=s.ans, pct=ans?Math.round(100*s.cor/ans):0;
+  const dur=(s.mode==='exam'?(Date.now()-s.ex.vs):(Date.now()-s.start))/1000;
+  if(s.mode==='exam'){ const bonus=pct>=100?50:pct>=80?30:0; if(bonus){S.xp+=bonus;s.xp+=bonus} S.flags.examBest=Math.max(S.flags.examBest,pct); }
+  if(s.mode==='blitz') S.flags.blitzBest=Math.max(S.flags.blitzBest,s.cor);
+  if(s.topics&&s.topics.size===1&&ans>=10&&s.wr===0) S.flags.perfectTopic=true;
+  const times=s.entries.map(e=>e.time), avg=times.length?times.reduce((a,b)=>a+b,0)/times.length:0;
+  if(ans>0){
+    S.sessions.push({t:Date.now(),mode:s.mode,ans,cor:s.cor,wr:s.wr,rev:s.rev,acc:pct,pct:topicStats().pct,dur:Math.round(dur),xp:s.xp,avg:+avg.toFixed(1)});
+    if(S.sessions.length>200) S.sessions.shift();
+  }
+  save(); checkAch(); save();
+  RES={mode:s.mode,label:s.label,ans,cor:s.cor,wr:s.wr,rev:s.rev,pct,dur,xp:s.xp,avg,entries:s.entries,combo:s.maxCombo,topics:s.topics};
+  if(show){ UI.view='results'; render(); window.scrollTo(0,0) }
+}
+
+/* ---------- resultados ---------- */
+function verdictText(p){return p>=90?'Excelente. Esto ya sale solo.':p>=80?'Muy bien. Pule lo que falló.':p>=60?'Aprobado, pero todavía hay huecos.':'Insuficiente. Repasa y repite.'}
+function resultsHTML(){
+  if(!RES) return '<div class="card">No hay resultados que mostrar.</div>';
+  const r=RES, wrong=r.entries.filter((e,i)=>e.res==='w'&&lastEntryOf(r.entries,e.q)===e);
+  const title=r.mode==='exam'?'Resultado del examen':r.mode==='blitz'?'Fin de la ráfaga':r.mode==='errors'?'Repaso terminado':'Sesión terminada';
+  const seen=new Set(), wl=[];
+  for(const e of r.entries){ if(e.res==='w'&&!seen.has(e.q.id)&&lastEntryOf(r.entries,e.q)===e){seen.add(e.q.id);wl.push(e)} }
+  const okList=r.entries.filter(e=>e.res==='c');
+  return `<section class="sess" style="max-width:820px"><div class="card glow"><div class="rhead"><div class="ring" style="width:150px;height:150px">${ring(r.pct,150,11)}<div class="c"><b style="font-size:32px">${r.pct}%</b><span>aciertos</span></div></div>
+    <div><h2 style="font-size:26px">${title}</h2><p style="color:var(--mut);margin:6px 0 12px">${r.ans?verdictText(r.pct):'No respondiste ninguna pregunta.'}</p>
+    <div class="row"><span class="chip">✔ ${r.cor} correctas</span><span class="chip">✘ ${r.wr} errores</span>${r.rev?`<span class="chip">↻ ${r.rev} por repasar</span>`:''}<span class="chip">⏱ ${fmtMS(r.dur)}</span><span class="chip">⌀ ${r.avg.toFixed(1)} s</span><span class="chip">+${r.xp} XP</span>${r.combo>1?`<span class="chip">🔥 mejor racha ${r.combo}</span>`:''}</div></div></div>
+    <div class="row" style="margin-top:16px"><button class="btn pri" data-a="again">${r.mode==='exam'?'Nuevo examen':'Otra ronda'}</button>${wl.length?'<button class="btn" data-a="quick" data-m="errors">Repasar mis errores</button>':''}<button class="btn ghost" data-a="go" data-v="home">Inicio</button></div></div>
+  ${wl.length?`<div class="sec"><h2>Errores (${wl.length})</h2><small>Corrígelos y vuelve a intentarlo</small></div><div class="rlist">${wl.map((e,i)=>`<div class="ritem"><div class="q">${esc(e.q.q)}</div><div class="u">Tu respuesta: ${e.user?esc(e.user):'<i>(en blanco)</i>'}</div><div class="a">Correcta: ${esc(e.q.a[0])}</div>${extraInfo(e.q,true)}<div><button class="btn sm ghost" data-a="ovr" data-id="${e.q.id}">Mi respuesta era válida</button></div></div>`).join('')}</div>`:(r.ans?'<div class="card" style="margin-top:16px;color:var(--grn)">Sin errores. Perfecto.</div>':'')}
+  ${okList.length?`<details style="margin-top:16px"><summary>Ver aciertos (${okList.length})</summary><div class="rlist" style="margin-top:8px">${okList.map(e=>`<div class="ritem"><div class="q">${esc(e.q.q)}</div><div class="a">${esc(e.q.a[0])}</div></div>`).join('')}</div></details>`:''}</section>`;
+}
+
+/* ---------- dominio ---------- */
+const ST={g:'🟢',y:'🟡',r:'🔴',n:'🔴'};
+function dominioHTML(){
+  const all=topicStats();
+  const notes=QS.filter(q=>q.n);
+  return `<div class="sec" style="margin-top:0"><h2>Dominio total</h2><small>3 aciertos en rondas distintas y sin pistas = dominada</small></div>
+  <div class="card glow"><div class="row" style="justify-content:space-between;margin-bottom:10px"><b style="font-family:var(--f-d);font-size:20px">${all.pct}% de dominio general</b><span style="color:var(--mut)">🟢 ${all.g} dominadas · 🟡 ${all.y} en proceso · 🔴 ${all.r+all.nw} no dominadas (${all.nw} sin ver)</span></div>${segBar(all,true)}
+  <div class="chips" style="margin-top:14px"><span style="color:var(--mut);font-size:13px;align-self:center">Filtrar:</span>${[['all','Todas'],['r','🔴 No dominadas'],['y','🟡 En proceso'],['g','🟢 Dominadas']].map(f=>`<button class="chipb ${UI.filt===f[0]?'on':''}" data-a="filt" data-f="${f[0]}">${f[1]}</button>`).join('')}</div></div>
+  <div style="display:flex;flex-direction:column;gap:12px;margin-top:14px">${TOPICS.map(t=>{
+    const s=topicStats(t.id), open=UI.openTopic===t.id;
+    let list=QS.filter(q=>q.t===t.id); if(UI.filt!=='all') list=list.filter(q=>{const x=qState(q.id);return UI.filt==='r'?(x==='r'||x==='n'):x===UI.filt});
+    return `<div class="card"><div class="th" style="display:flex;gap:12px;align-items:center;cursor:pointer;flex-wrap:wrap" data-a="otopic" data-t="${t.id}"><div class="ti" style="width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--surf2);color:var(--blue)">${ic(t.ico)}</div><div style="flex:1;min-width:140px"><b>${esc(t.name)}</b> <span class="medal">${medal(s.pct)}</span><div style="color:var(--mut);font-size:13px">${s.n} preguntas · 🟢 ${s.g} · 🟡 ${s.y} · 🔴 ${s.r+s.nw}</div></div><b style="font-family:var(--f-d);font-size:20px">${s.pct}%</b></div>
+    <div style="margin-top:10px">${segBar(s)}</div>
+    ${open?`<div class="row" style="margin:12px 0"><button class="btn sm pri" data-a="studyTopic" data-t="${t.id}">Estudiar este tema</button></div><div>${list.length?list.map(q=>{const r=S.q[q.id],st=r?Math.min(r.st,3):0;return `<div class="qrow" data-a="showans" data-id="${q.id}"><span>${ST[qState(q.id)]}</span><span>${esc(q.q)}${qState(q.id)==='n'?' <small style="color:var(--mut)">(sin ver)</small>':''}</span><span>${dotsFor(q.id)}</span>${UI.shown.has(q.id)?`<span class="qa">${esc(q.a[0])}</span>`:''}</div>`}).join(''):'<p style="color:var(--mut)">Ninguna pregunta con este filtro.</p>'}</div>`:''}</div>`;}).join('')}</div>
+  ${notes.length?`<details style="margin-top:18px" class="card"><summary>Notas sobre tus apuntes (${notes.length})</summary><div class="rlist" style="margin-top:10px">${notes.map(q=>`<div class="ritem"><div class="q">${esc(q.q)}</div><div class="note">${esc(q.n)}</div></div>`).join('')}</div></details>`:''}`;
+}
+
+/* ---------- progreso ---------- */
+function progresoHTML(){
+  const all=topicStats(), sess=S.sessions.slice(-30), t=S.tot;
+  const acc=t.ans?Math.round(100*t.cor/t.ans):0;
+  const avg=all.ans?all.tm/all.ans:0;
+  const hard=QS.map(q=>({q,r:S.q[q.id]})).filter(x=>x.r&&x.r.w>0).sort((a,b)=>b.r.w-a.r.w||a.r.c-b.r.c).slice(0,8);
+  const hardT=TOPICS.map(x=>({x,s:topicStats(x.id)})).filter(o=>o.s.ans).sort((a,b)=>a.s.acc-b.s.acc);
+  const modeN={flash:'Memorización',exam:'Examen',blitz:'Ráfaga',errors:'Errores'};
+  return `<div class="sec" style="margin-top:0"><h2>Progreso</h2><small>Todo se guarda en este navegador</small></div>
+  <div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">
+   <div class="stat"><b>${t.ans}</b><span>Preguntas contestadas</span></div><div class="stat"><b style="color:var(--grn)">${t.cor}</b><span>Aciertos</span></div><div class="stat"><b style="color:var(--red)">${t.wr}</b><span>Errores</span></div>
+   <div class="stat"><b>${acc}%</b><span>Precisión</span></div><div class="stat"><b>${avg?avg.toFixed(1)+' s':'—'}</b><span>Tiempo promedio</span></div><div class="stat"><b>${S.recovered}</b><span>Errores recuperados</span></div></div>
+  <div class="two" style="margin-top:14px;grid-template-columns:1.4fr 1fr"><div class="card"><div class="eyebrow">Evolución del dominio</div><div style="margin-top:8px">${lineChart(sess.map(s=>s.pct),[sess.length?'Sesión '+(S.sessions.length-sess.length+1):'',sess.length?'Sesión '+S.sessions.length:''])}</div></div>
+   <div class="card"><div class="eyebrow">Precisión por sesión</div><div style="margin-top:8px">${sess.length?accBars(sess):'<p style="color:var(--mut)">Sin sesiones aún.</p>'}</div></div></div>
+  <div class="sec"><h2>Por tema</h2><small>Del más difícil al más fácil</small></div>
+  <div class="card"><div class="tablewrap"><table><thead><tr><th>Tema</th><th>Dominio</th><th>Contestadas</th><th>Precisión</th><th>Tiempo prom.</th><th>Errores pend.</th></tr></thead><tbody>
+  ${[...TOPICS].map(x=>({x,s:topicStats(x.id)})).sort((a,b)=>(a.s.ans?a.s.acc:101)-(b.s.ans?b.s.acc:101)).map(o=>`<tr><td>${esc(o.x.name)} ${medal(o.s.pct)}</td><td>${o.s.pct}%</td><td>${o.s.ans}</td><td>${o.s.ans?o.s.acc+'%':'—'}</td><td>${o.s.ans?o.s.avg.toFixed(1)+' s':'—'}</td><td>${o.s.errs}</td></tr>`).join('')}</tbody></table></div></div>
+  <div class="two" style="margin-top:14px;grid-template-columns:1fr 1fr"><div class="card"><div class="eyebrow">Preguntas más falladas</div>${hard.length?hard.map(h=>`<div class="qrow" style="grid-template-columns:1fr auto;cursor:default"><span>${esc(h.q.q)}</span><span style="color:var(--red)">✘ ${h.r.w}</span></div>`).join(''):'<p style="color:var(--mut)">Todavía no has fallado ninguna. Ya llegará.</p>'}</div>
+  <div class="card"><div class="eyebrow">Historial de sesiones</div>${S.sessions.length?`<div class="tablewrap"><table><thead><tr><th>Fecha</th><th>Modo</th><th>Resp.</th><th>Prec.</th></tr></thead><tbody>${S.sessions.slice(-10).reverse().map(s=>`<tr><td>${new Date(s.t).toLocaleDateString('es-MX',{day:'2-digit',month:'short'})} ${new Date(s.t).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})}</td><td>${modeN[s.mode]||s.mode}</td><td>${s.ans}</td><td>${s.acc}%</td></tr>`).join('')}</tbody></table></div>`:'<p style="color:var(--mut)">Sin sesiones todavía.</p>'}</div></div>
+  <div class="sec"><h2>Mis datos</h2><small>Respalda tu progreso o empieza de cero</small></div>
+  <div class="row"><button class="btn" data-a="export">Exportar progreso</button><button class="btn" data-a="import">Importar progreso</button><button class="btn bad" data-a="reset">Reiniciar todo</button></div>`;
+}
+function exportData(){
+  const txt=JSON.stringify(S);
+  modal('Exportar progreso',`<p>Copia este texto y guárdalo (notas, correo). Para restaurarlo usa "Importar progreso".</p><textarea id="exp" readonly>${esc(txt)}</textarea>`,[{t:'Cerrar',c:'ghost'},{t:'Copiar',c:'pri',f:()=>{const ta=$('#exp');ta.select();let ok=false;try{navigator.clipboard.writeText(txt).then(()=>toast('Copiado','Progreso en el portapapeles.')).catch(()=>{document.execCommand&&document.execCommand('copy')});ok=true}catch(e){try{document.execCommand('copy')}catch(_){}}return false}}]);
+}
+function importData(){
+  modal('Importar progreso','<p>Pega aquí el texto que exportaste. Esto reemplaza tu progreso actual.</p><textarea id="imp" placeholder="{...}"></textarea>',[{t:'Cancelar',c:'ghost'},{t:'Importar',c:'pri',f:()=>{
+    try{const o=JSON.parse($('#imp').value); if(!o||typeof o!=='object'||!o.q) throw 0; S=Object.assign(defaults(),o); S.tot=Object.assign(defaults().tot,o.tot||{}); S.flags=Object.assign(defaults().flags,o.flags||{}); save(); toast('Progreso importado',''); render();}
+    catch(e){ toast('No se pudo importar','El texto no es un respaldo válido.'); return false }
+  }}]);
+}
+function resetData(){
+  modal('Reiniciar todo','<p>Se borrarán XP, errores, estadísticas y logros. Escribe REINICIAR para confirmar.</p><input class="inp" id="rst" placeholder="REINICIAR" autocomplete="off">',[{t:'Cancelar',c:'ghost'},{t:'Borrar todo',c:'bad',f:()=>{ if($('#rst').value.trim().toUpperCase()!=='REINICIAR'){toast('Confirmación incorrecta','Escribe REINICIAR.');return false} S=defaults(); save(); toast('Listo','Empiezas desde cero.'); render(); }}]);
+}
+
+/* ---------- logros ---------- */
+function logrosHTML(){
+  const L=lvl(S.xp), n=Object.keys(S.ach).length;
+  return `<div class="sec" style="margin-top:0"><h2>Logros y niveles</h2><small>${n} de ${ACH.length} desbloqueados</small></div>
+  <div class="card glow"><div class="row" style="justify-content:space-between"><div><div class="eyebrow">Nivel ${L.L}</div><h3 style="font-size:26px">${esc(titleOf(L.L))}</h3></div><b class="big">${S.xp} XP</b></div>
+  <div class="xpbar" style="width:100%;height:10px;margin-top:12px"><i style="width:${Math.round(L.p*100)}%"></i></div><small style="color:var(--mut)">${S.xp-L.lo} / ${L.hi-L.lo} XP para el nivel ${L.L+1}</small>
+  <p style="color:var(--mut);margin:12px 0 0;font-size:13px">XP: +10 por acierto, bonus por racha y rapidez, +20 al dominar una pregunta, +15 al recuperar un error. Los errores no restan XP; solo cortan la racha.</p></div>
+  <div class="sec"><h2>Medallas por tema</h2><small>🥉 50 % · 🥈 75 % · 🥇 100 %</small></div>
+  <div class="topics">${TOPICS.map(t=>{const s=topicStats(t.id);return `<div class="card topic"><div class="th"><div class="ti">${ic(t.ico)}</div><h3>${esc(t.name)}</h3><span class="pcnt" style="font-size:22px">${medal(s.pct)||'—'}</span></div>${segBar(s)}<small>${s.pct}% de dominio</small></div>`}).join('')}</div>
+  <div class="sec"><h2>Logros</h2></div>
+  <div class="ach">${ACH.map(a=>`<div class="card a ${S.ach[a.id]?'on':''}"><span class="m">${a.ico}</span><div><b>${esc(a.n)}</b><small>${esc(a.d)}</small></div></div>`).join('')}</div>`;
+}
+
+/* ====================== EVENTOS ====================== */
+const ACT={
+  go:d=>go(d.v),
+  quick:d=>{ const m=d.m; if(m==='exam') startExam(20,new Set()); else startFlash(m,new Set()); },
+  start:d=>{ const t=UI.topics; if(d.m==='exam') startExam(UI.examN,t); else if(d.m==='blitz') startBlitz(UI.blitzT,t); else startFlash(d.m,t); },
+  studyTopic:d=>startFlash('flash',new Set([d.t])),
+  tsel:d=>{ if(d.t==='all') UI.topics.clear(); else UI.topics.has(d.t)?UI.topics.delete(d.t):UI.topics.add(d.t); render(); },
+  reveal:()=>{ const c=SES.cur; if(c.stage==='ask'){ const v=$('#ans'); if(v&&v.value.trim()) flashAnswer(); else {c.stage='revealed';render()} } },
+  hint:doHint, grade:d=>gradeSelf(d.r), next:flashNext, override:overrideFlash,
+  end:()=>finishSession(true),
+  exnext:()=>exGo(SES.ex.i+1), exprev:()=>exGo(SES.ex.i-1), exgo:d=>exGo(+d.i), submitExam,
+  again:()=>{ const r=RES; RES=null; if(r.mode==='exam') startExam(UI.examN,r.topics||new Set()); else if(r.mode==='blitz') startBlitz(UI.blitzT,r.topics||new Set()); else startFlash(r.mode,r.topics||new Set()); },
+  ovr:d=>{ if(!RES) return; const en=RES.entries.find(e=>e.q.id===d.id&&lastEntryOf(RES.entries,e.q)===e); if(!en) return;
+    const ne=markCorrect(en,RES.entries,null); if(ne){ RES.wr--; RES.cor++; RES.pct=RES.ans?Math.round(100*RES.cor/RES.ans):0; RES.xp+=ne.gain-en.gain; toast('Marcada como correcta',''); render(); } },
+  filt:d=>{UI.filt=d.f;render()},
+  otopic:d=>{UI.openTopic=UI.openTopic===d.t?null:d.t;render()},
+  showans:d=>{UI.shown.has(d.id)?UI.shown.delete(d.id):UI.shown.add(d.id);render()},
+  export:exportData, import:importData, reset:resetData
+};
+document.addEventListener('click',e=>{
+  UI.lastAct=Date.now();
+  const b=e.target.closest('[data-a]'); if(!b||modalOpen()&&!b.closest('.ov')) return;
+  const f=ACT[b.dataset.a]; if(f) f(b.dataset,b,e);
+});
+document.addEventListener('change',e=>{
+  const s=e.target.closest('[data-c]'); if(!s) return;
+  if(s.dataset.c==='examN') UI.examN=+s.value; if(s.dataset.c==='blitzT') UI.blitzT=+s.value;
+});
+document.addEventListener('keydown',e=>{
+  UI.lastAct=Date.now();
+  if(modalOpen()){ if(e.key==='Escape') document.querySelector('.ov')?.remove(); return }
+  if(!SES||UI.view!=='session') return;
+  const tag=(e.target.tagName||'').toLowerCase(), inInput=tag==='input';
+  const c=SES.cur;
+  if(SES.mode==='exam'){ if(e.key==='Enter'&&inInput){ e.preventDefault(); const e2=SES.ex; if(e2.i<e2.qs.length-1) exGo(e2.i+1); else saveExamAns(); } return }
+  if(SES.mode==='blitz'){ if(e.key==='Enter'&&inInput){e.preventDefault(); if(SES.blitz.locked&&c.res==='w') blitzAdvance(); else blitzAnswer();} return }
+  if(c.stage==='ask'&&e.key==='Enter'){ e.preventDefault(); flashAnswer(); }
+  else if(c.stage==='revealed'){ if(e.key==='1')gradeSelf('c'); else if(e.key==='2')gradeSelf('r'); else if(e.key==='3')gradeSelf('w'); }
+  else if(c.stage==='checked'){ if(e.key==='Enter'){e.preventDefault();flashNext()} else if((e.key==='c'||e.key==='C')&&c.res==='w') overrideFlash(); }
+});
+document.addEventListener('input',e=>{ if(SES&&SES.mode==='exam'&&e.target.id==='ans'){ SES.ex.ans[SES.ex.i]=e.target.value } });
+
+/* ====================== RELOJES ====================== */
+let tickN=0;
+setInterval(()=>{
+  tickN++;
+  const studying=SES&&UI.view==='session'&&!document.hidden&&Date.now()-UI.lastAct<60000;
+  if(studying){ S.time++; dayRec().sec++; dirty=true; }
+  if(SES&&SES.mode==='exam'&&UI.view==='session'){ const el=$('#exT'); if(el) el.textContent=fmtMS((Date.now()-SES.ex.vs)/1000); }
+  if(dirty&&tickN%10===0) save();
+},1000);
+setInterval(blitzTick,100);
+window.addEventListener('beforeunload',()=>{ if(SES&&SES.ans>0) finishSession(false); save(); });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) save() });
+
+render();
+</script>
+</body></html>
